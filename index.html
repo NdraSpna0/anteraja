@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rekap DUP SPNA</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background: #f4f4f4;
+    padding: 15px;
+  }
+
+  h1 {
+    text-align: center;
+    margin-bottom: 10px;
+  }
+
+  .control {
+    text-align: center;
+    margin-bottom: 15px;
+  }
+
+  select, input {
+    padding: 6px;
+    margin: 3px;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: white;
+    font-size: 13px;
+  }
+
+  th, td {
+    border: 1px solid #555;
+    text-align: center;
+    padding: 4px;
+  }
+
+  thead tr:nth-child(1),
+  thead tr:nth-child(2) {
+    background: yellow;
+    font-weight: bold;
+  }
+
+  .tanggal {
+    background: silver;
+    width: 70px;
+    min-width: 70px;
+  }
+
+  .total {
+    background: #92d050;
+    font-weight: bold;
+    width: 70px;
+  }
+
+  input.data {
+    width: 55px;
+    border: none;
+    text-align: center;
+    font-size: 13px;
+  }
+
+  input.data:focus {
+    outline: 2px solid #4caf50;
+  }
+
+  .nama {
+    min-width: 90px;
+  }
+
+  .kecil {
+    width: 55px;
+  }
+
+  .scroll {
+    overflow-x: auto;
+  }
+</style>
+</head>
+<body>
+
+<h1>Rekap DUP SPNA</h1>
+
+<div class="control">
+  <label>Bulan:</label>
+  <select id="bulan" onchange="buatTabel()">
+    <option value="0">Januari</option>
+    <option value="1">Februari</option>
+    <option value="2">Maret</option>
+    <option value="3">April</option>
+    <option value="4">Mei</option>
+    <option value="5">Juni</option>
+    <option value="6">Juli</option>
+    <option value="7">Agustus</option>
+    <option value="8">September</option>
+    <option value="9">Oktober</option>
+    <option value="10">November</option>
+    <option value="11">Desember</option>
+  </select>
+
+  <label>Tahun:</label>
+  <input type="number" id="tahun" value="2026" onchange="buatTabel()">
+</div>
+
+<div class="scroll">
+<table>
+  <thead>
+    <tr>
+      <th rowspan="2" class="tanggal">Tanggal</th>
+      <th colspan="2" class="nama">Erik</th>
+      <th colspan="2" class="nama">Itang</th>
+      <th colspan="2" class="nama">Edi</th>
+      <th colspan="2" class="nama">Indra</th>
+      <th rowspan="2" class="kecil">Fikri</th>
+      <th rowspan="2" class="kecil">Reza</th>
+      <th rowspan="2" class="total">Total</th>
+    </tr>
+    <tr>
+      <th>Mitra</th>
+      <th>TF</th>
+      <th>Mitra</th>
+      <th>TF</th>
+      <th>Mitra</th>
+      <th>TF</th>
+      <th>CTA</th>
+      <th>MMK</th>
+    </tr>
+  </thead>
+  <tbody id="isiTabel"></tbody>
+</table>
+</div>
+
+<script>
+function buatTabel() {
+  const bulan = parseInt(document.getElementById("bulan").value);
+  const tahun = parseInt(document.getElementById("tahun").value);
+  const jumlahHari = new Date(tahun, bulan + 1, 0).getDate();
+  const tbody = document.getElementById("isiTabel");
+
+  tbody.innerHTML = "";
+
+  for (let i = 1; i <= jumlahHari; i++) {
+    const tr = document.createElement("tr");
+
+    tr.innerHTML = `
+      <td class="tanggal">${i}</td>
+      ${buatInput(10, i)}
+      <td class="total" id="total-${i}">0</td>
+    `;
+
+    tbody.appendChild(tr);
+  }
+
+  ambilData();
+  hitungSemua();
+}
+
+function buatInput(jumlah, tanggal) {
+  let html = "";
+  for (let i = 1; i <= jumlah; i++) {
+    html += `<td><input class="data" type="number" value="" 
+      data-tanggal="${tanggal}" 
+      data-kolom="${i}" 
+      oninput="simpanData(); hitungBaris(${tanggal})"></td>`;
+  }
+  return html;
+}
+
+function hitungBaris(tanggal) {
+  let total = 0;
+  document.querySelectorAll(`input[data-tanggal="${tanggal}"]`).forEach(input => {
+    total += Number(input.value) || 0;
+  });
+  document.getElementById(`total-${tanggal}`).innerText = total;
+}
+
+function hitungSemua() {
+  document.querySelectorAll("#isiTabel tr").forEach((tr, index) => {
+    hitungBaris(index + 1);
+  });
+}
+
+function simpanData() {
+  const bulan = document.getElementById("bulan").value;
+  const tahun = document.getElementById("tahun").value;
+  const key = `rekap-dup-spna-${bulan}-${tahun}`;
+
+  let data = {};
+  document.querySelectorAll("input.data").forEach(input => {
+    data[`${input.dataset.tanggal}-${input.dataset.kolom}`] = input.value;
+  });
+
+  localStorage.setItem(key, JSON.stringify(data));
+}
+
+function ambilData() {
+  const bulan = document.getElementById("bulan").value;
+  const tahun = document.getElementById("tahun").value;
+  const key = `rekap-dup-spna-${bulan}-${tahun}`;
+  const data = JSON.parse(localStorage.getItem(key)) || {};
+
+  document.querySelectorAll("input.data").forEach(input => {
+    const id = `${input.dataset.tanggal}-${input.dataset.kolom}`;
+    input.value = data[id] || "";
+  });
+}
+
+buatTabel();
+</script>
+
+</body>
+</html>
+</html>
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial, sans-serif;
+}
+
+body{
+    background:#f4f6f9;
+    padding:20px;
+}
+
+.container{
+    width:100%;
+    overflow-x:auto;
+}
+
+h1{
+    text-align:center;
+    margin-bottom:20px;
+    color:#222;
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+    background:#fff;
+    min-width:1200px;
+    box-shadow:0 2px 10px rgba(0,0,0,0.1);
+}
+
+thead th{
+    background:#1e88e5;
+    color:white;
+    border:1px solid #ddd;
+    padding:10px;
+    text-align:center;
+    font-size:14px;
+}
+
+tbody td{
+    border:1px solid #ddd;
+    padding:5px;
+    text-align:center;
+}
+
+tbody tr:nth-child(even){
+    background:#f9f9f9;
+}
+
+tbody tr:hover{
+    background:#eef5ff;
+}
+
+input{
+    width:70px;
+    padding:5px;
+    border:1px solid #ccc;
+    border-radius:4px;
+    text-align:center;
+    outline:none;
+}
+
+input:focus{
+    border-color:#1e88e5;
+    box-shadow:0 0 5px rgba(30,136,229,0.4);
+}
+
+.total{
+    font-weight:bold;
+    background:#fff8e1;
+}
+
+.total-bulan{
+    background:#43a047;
+    color:white;
+    font-weight:bold;
+    font-size:16px;
+}
+
+.tanggal{
+    font-weight:bold;
+}
+
+.minggu{
+    background:#ffebee !important;
+}
+
+@media screen and (max-width:768px){
+
+    body{
+        padding:10px;
+    }
+
+    h1{
+        font-size:20px;
+    }
+
+    table{
+        font-size:12px;
+    }
+
+    input{
+        width:55px;
+        font-size:12px;
+    }
+}
+</style>
+<script>
+const tbody = document.getElementById("tbody");
+const monthTitle = document.getElementById("monthTitle");
+
+const today = new Date();
+const year = today.getFullYear();
+const month = today.getMonth();
+const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+const monthNames = [
+  "Januari","Februari","Maret","April","Mei","Juni",
+  "Juli","Agustus","September","Oktober","November","Desember"
+];
+
+monthTitle.innerText = "Rekap DUP SPNA - " + monthNames[month];
+
+const columns = [
+  "erik_mitra", "erik_tf",
+  "itang_mitra", "itang_tf",
+  "edi_mitra", "edi_tf",
+  "indra_cta", "indra_mmk",
+  "fikri", "reza"
+];
+
+function saveData() {
+  const data = [];
+
+  document.querySelectorAll("tbody tr.data-row").forEach(row => {
+    const rowData = {};
+    columns.forEach(col => {
+      rowData[col] = row.querySelector(`[data-col="${col}"]`).value || "";
+    });
+    data.push(rowData);
+  });
+
+  localStorage.setItem("rekap_dup_spna", JSON.stringify(data));
+}
+
+function loadData() {
+  return JSON.parse(localStorage.getItem("rekap_dup_spna")) || [];
+}
+
+function hitungTotal(row) {
+  let total = 0;
+
+  columns.forEach(col => {
+    const value = parseInt(row.querySelector(`[data-col="${col}"]`).value) || 0;
+    total += value;
+  });
+
+  row.querySelector(".total").innerText = total;
+  hitungTotalBulan();
+}
+
+function hitungTotalBulan() {
+  let grandTotal = 0;
+
+  document.querySelectorAll(".total").forEach(cell => {
+    grandTotal += parseInt(cell.innerText) || 0;
+  });
+
+  document.getElementById("grandTotal").innerText = grandTotal;
+}
+
+const savedData = loadData();
+
+for (let i = 1; i <= daysInMonth; i++) {
+  const tr = document.createElement("tr");
+  tr.classList.add("data-row");
+
+  tr.innerHTML = `
+    <td class="tanggal">${i}</td>
+    ${columns.map(col => `
+      <td>
+        <input type="number" data-col="${col}" value="${savedData[i - 1]?.[col] || ""}">
+      </td>
+    `).join("")}
+    <td class="total">0</td>
+  `;
+
+  tbody.appendChild(tr);
+
+  tr.querySelectorAll("input").forEach(input => {
+    input.addEventListener("input", () => {
+      hitungTotal(tr);
+      saveData();
+    });
+  });
+
+  hitungTotal(tr);
+}
+
+const totalRow = document.createElement("tr");
+totalRow.innerHTML = `
+  <td colspan="11" class="total-bulan">TOTAL BULANAN</td>
+  <td id="grandTotal" class="total-bulan">0</td>
+`;
+
+tbody.appendChild(totalRow);
+hitungTotalBulan();
+</script>
